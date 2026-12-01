@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api-preview",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["-c", "import os; os.environ.setdefault('AWASLEWAT_NETWORK_PATH', 'tests/routing/fixtures/jabodetabek_small.json'); import uvicorn; from fastapi import FastAPI; from backend.routing.api import router; app = FastAPI(title='AwasLewat (preview)'); app.include_router(router); from backend.favorites.api import router as fav; app.include_router(fav); uvicorn.run(app, host='127.0.0.1', port=8000)"],
+      "port": 8000
+    }
+  ]
+}

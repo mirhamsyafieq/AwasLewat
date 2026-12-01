@@ -16,6 +16,9 @@ venv/
 # --- Data mentah pipeline (besar; dibuat ulang oleh pipeline) ---
 data/raw/
 
+# --- Database favorit lokal (dibuat otomatis oleh backend) ---
+data/*.db
+
 # --- Android (Anggota 3 boleh menambah) ---
 .gradle/
 **/build/

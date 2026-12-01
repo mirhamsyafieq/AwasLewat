@@ -23,6 +23,7 @@ Komuter yang menggabungkan KRL dan Transjakarta harus berpindah-pindah aplikasi 
 | Rute paling sedikit transit dan paling lengang | Mesin rute selesai (dengan data uji dan tabel kepadatan sementara) |
 | Pengalihan halte naik/turun saat akses macet parah | Logika dan klien OSRM/TomTom selesai (diuji dengan respons tiruan) |
 | Penggabungan hasil rute yang sama menjadi satu kartu | Selesai |
+| Simpan rute ke favorit, lalu cari ulang dengan kondisi terbaru | Endpoint `/favorites` selesai (SQLite, per perangkat) |
 | Alarm tujuan yang tetap berbunyi saat HP dalam mode senyap | Direncanakan |
 
 ## Arsitektur
@@ -49,12 +50,14 @@ backend/
   api/          endpoint /lines dan /search
   schemas/      skema request/response (Pydantic)
   routing/      mesin rute: graf, Dijkstra, tarif, planner
+  favorites/    rute favorit: penyimpanan SQLite dan endpoint /favorites
 pipeline/       pengolah data GTFS/OSM
 data/
   processed/    hasil pipeline yang dibaca backend
 android/        klien Android (Kotlin)
 tests/
   routing/      unit test mesin rute + 10 skenario
+  favorites/    test penyimpanan dan endpoint favorit
   api/          test integrasi API
 docs/           diagram dan dokumentasi pendukung
 ```
@@ -83,6 +86,30 @@ Modul `backend/routing/` mencari rute dari titik sembarang ke titik sembarang.
 | Mikrotrans | Rp0 |
 
 Semua angka tarif disimpan sebagai konfigurasi sehingga mudah diubah bila aturan berganti.
+
+## Rute favorit
+
+Modul `backend/favorites/` menyimpan pasangan titik awal–tujuan yang sering dipakai. Yang disimpan hanya koordinatnya, **bukan** hasil rute: saat favorit dibuka, rute dihitung ulang dengan lalu lintas, tarif, dan kepadatan saat itu.
+
+Belum ada sistem akun, jadi favorit dikelompokkan per perangkat lewat header `X-Device-Id` (UUID yang dibuat aplikasi saat pertama dibuka, 8–64 karakter huruf/angka/`-`/`_`). Perangkat lain tidak bisa melihat atau mengubah favorit tersebut. Ini bukan autentikasi; ganti dengan akun pengguna bila nanti ada login.
+
+| Endpoint | Fungsi |
+| --- | --- |
+| `POST /favorites` | Simpan `{label, origin, destination}`. 201 bila baru; 200 + data lama bila rute yang sama (selisih < ~1 m) sudah tersimpan; 409 bila sudah 50 favorit. |
+| `GET /favorites` | Daftar favorit, yang terakhir dipakai di paling atas. |
+| `GET /favorites/{id}` | Detail satu favorit. |
+| `PATCH /favorites/{id}` | Ganti nama (`{label}`, 1–60 karakter). |
+| `DELETE /favorites/{id}` | Hapus favorit (204). |
+| `POST /favorites/{id}/route` | Hitung ulang rute; body opsional `{depart_at}`. Respons sama dengan `POST /route`. |
+
+Database disimpan di `data/favorites.db` (diabaikan git), bisa diganti lewat environment variable `AWASLEWAT_FAVORITES_DB`. Tabel dibuat otomatis saat pertama dipakai.
+
+Untuk `main.py`:
+
+```python
+from backend.favorites.api import router as favorites_router
+app.include_router(favorites_router)
+```
 
 ## Cara menjalankan
 

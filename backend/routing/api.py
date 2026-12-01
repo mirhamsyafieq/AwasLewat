@@ -225,6 +225,13 @@ async def route(
     Daftar `itineraries` kosong berarti tidak ada halte dalam radius 2 km dari
     titik awal/tujuan, atau tujuan tidak terjangkau.
     """
+    return await plan_route(request, graph, access)
+
+
+async def plan_route(
+    request: RouteRequest, graph: TransitGraph, access: AccessProvider
+) -> RouteResponse:
+    """Isi `POST /route`; dipakai ulang oleh endpoint lain (mis. rute favorit)."""
     origin = Point(request.origin.lat, request.origin.lon)
     destination = Point(request.destination.lat, request.destination.lon)
     trip = TripContext(
