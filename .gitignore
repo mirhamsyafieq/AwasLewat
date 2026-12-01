@@ -29,3 +29,6 @@ local.properties
 .idea/
 .DS_Store
 Thumbs.db
+
+# --- Pengaturan lokal Claude Code ---
+.claude/

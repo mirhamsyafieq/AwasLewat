@@ -108,6 +108,7 @@ Untuk `main.py`:
 
 ```python
 from backend.favorites.api import router as favorites_router
+
 app.include_router(favorites_router)
 ```
 
